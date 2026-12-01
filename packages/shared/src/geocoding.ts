@@ -68,7 +68,10 @@ export function createPlaceSearch(deps: PlaceSearchDeps = defaultDeps) {
       const data: NominatimResult[] = await res.json();
       const places = data
         .map((r) => ({ name: r.display_name, lat: parseFloat(r.lat), lon: parseFloat(r.lon) }))
-        .filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lon));
+        .filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lon))
+        // Nominatim can return the same place twice (e.g. a city's node and its boundary relation
+        // share a name and centre). Keep one so lists keyed by coordinates stay unique.
+        .filter((l, i, all) => all.findIndex((o) => o.lat === l.lat && o.lon === l.lon) === i);
       if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
       cache.set(key, places);
       return places;

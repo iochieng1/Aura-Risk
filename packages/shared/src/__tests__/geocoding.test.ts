@@ -28,6 +28,19 @@ describe('searchPlaces', () => {
     });
   });
 
+  it('drops duplicate places at the same coordinates', async () => {
+    const { search } = setup();
+    const fetch = jest.fn(async () =>
+      json([
+        { display_name: 'Nairobi, Nairobi County, Kenya', lat: '-1.302398', lon: '36.8288509' },
+        { display_name: 'Nairobi, Nairobi County, Kenya', lat: '-1.302398', lon: '36.8288509' },
+        { display_name: 'Nairobi County, Kenya', lat: '-1.3', lon: '36.84' },
+      ]),
+    );
+    const places = await search('Nairobi', { fetch });
+    expect(places.map((p) => p.name)).toEqual(['Nairobi, Nairobi County, Kenya', 'Nairobi County, Kenya']);
+  });
+
   it('skips short queries without calling Nominatim', async () => {
     const { search, fetch } = setup();
     expect(await search(' ab ', { fetch })).toEqual([]);
