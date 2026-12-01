@@ -303,6 +303,7 @@ const en = {
   'mobile.selectedLocation': 'Selected location: {place}',
   'mobile.reportMarker': '{category} report. Double-tap for details.',
   'mobile.close': 'Close',
+  'mobile.mapUnavailable': 'The map could not be shown. Choose List to see the same reports.',
   'mobile.mapAttribution': '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors',
   'mobile.accountHeading': 'Account',
   'mobile.accountBody':
@@ -601,6 +602,7 @@ const sw: Record<MessageKey, string> = {
   'mobile.selectedLocation': 'Eneo lililochaguliwa: {place}',
   'mobile.reportMarker': 'Ripoti ya {category}. Gusa mara mbili kwa maelezo.',
   'mobile.close': 'Funga',
+  'mobile.mapUnavailable': 'Ramani haikuweza kuonyeshwa. Chagua Orodha ili kuona ripoti hizo hizo.',
   'mobile.mapAttribution': '© OpenFreeMap © OpenMapTiles © wachangiaji wa OpenStreetMap',
   'mobile.accountHeading': 'Akaunti',
   'mobile.accountBody':

@@ -1,6 +1,5 @@
 import { categoryLabel, type CommunityReport, type Location } from '@aurarisk/shared';
-import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
-import { useState } from 'react';
+import { Component, type ReactNode, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '../i18n';
 import { ReportSummary } from './ReportList';
@@ -9,12 +8,52 @@ import { ReportSummary } from './ReportList';
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/bright';
 const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
-const REPORT_ICONS: Record<CommunityReport['category'], string> = {
-  flooding: '🌊',
-  road_blocked: '🚧',
-  water_rising: '📈',
-  drainage_issue: '🕳️',
+const REPORT_COLORS: Record<CommunityReport['category'], string> = {
+  flooding: '#1565c0',
+  road_blocked: '#e65100',
+  water_rising: '#c62828',
+  drainage_issue: '#6a1b9a',
 };
+const DEFAULT_REPORT_COLOR = '#455a64';
+
+/**
+ * MapLibre looks up its native modules with TurboModuleRegistry.getEnforcing when the package is first
+ * imported, so a build without it (Expo Go, or a dev build made before MapLibre was added) throws at
+ * import time, which no error boundary can catch. Load it lazily and treat a failure as "map unavailable".
+ */
+type MapLibre = typeof import('@maplibre/maplibre-react-native');
+let mapLibre: MapLibre | null | undefined;
+function loadMapLibre(): MapLibre | null {
+  if (mapLibre === undefined) {
+    try {
+      mapLibre = require('@maplibre/maplibre-react-native') as MapLibre;
+    } catch (error) {
+      console.warn('MapLibre is not available in this build:', error);
+      mapLibre = null;
+    }
+  }
+  return mapLibre;
+}
+
+/**
+ * Catches a render error from the native map (for example a build made before MapLibre was added, or
+ * Expo Go, which doesn't include it) so the tab shows a message instead of crashing or going blank.
+ */
+class MapErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn('Map failed to render:', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 interface Props {
   location: Location;
@@ -25,13 +64,28 @@ interface Props {
 export default function ReportsMap({ location, reports }: Props) {
   const { lang, t } = useT();
   const [selected, setSelected] = useState<CommunityReport | null>(null);
+  const [styleFailed, setStyleFailed] = useState(false);
   const shown = selected && reports.some((r) => r.id === selected.id) ? selected : null;
+
+  const unavailable = (
+    <View style={styles.unavailable}>
+      <Text style={styles.unavailableText} accessibilityLiveRegion="polite">
+        {t('mobile.mapUnavailable')}
+      </Text>
+    </View>
+  );
+
+  const maplibre = loadMapLibre();
+  if (styleFailed || !maplibre) return unavailable;
+  const { Camera, Map, Marker } = maplibre;
 
   return (
     <View style={styles.fill}>
+      <MapErrorBoundary fallback={unavailable}>
       <Map
         style={styles.fill}
         mapStyle={MAP_STYLE_URL}
+        onDidFailLoadingMap={() => setStyleFailed(true)}
         // Attribution is drawn below as text so it is always visible and translated.
         attribution={false}
         logo={false}
@@ -53,11 +107,12 @@ export default function ReportsMap({ location, reports }: Props) {
               accessibilityLabel={t('mobile.reportMarker', { category: categoryLabel(lang, r.category) })}
               hitSlop={8}
             >
-              <Text style={styles.reportIcon}>{REPORT_ICONS[r.category] ?? '📌'}</Text>
+              <View style={[styles.reportPin, { backgroundColor: REPORT_COLORS[r.category] ?? DEFAULT_REPORT_COLOR }]} />
             </Pressable>
           </Marker>
         ))}
       </Map>
+      </MapErrorBoundary>
 
       {shown && (
         <View style={styles.card} accessibilityViewIsModal>
@@ -89,7 +144,15 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#fff',
   },
-  reportIcon: { fontSize: 24 },
+  reportPin: {
+    width: 16,
+    height: 16,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  unavailable: { flex: 1, padding: 16, backgroundColor: '#f4f6f8', justifyContent: 'center' },
+  unavailableText: { fontSize: 15, lineHeight: 21, color: '#333', textAlign: 'center' },
   card: {
     position: 'absolute',
     left: 12,
