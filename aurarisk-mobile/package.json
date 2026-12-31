@@ -9,7 +9,7 @@
     "@react-native-community/netinfo": "12.0.1",
     "@types/jest": "29.5.14",
     "decode-uri-component": "file:vendor/decode-uri-component",
-    "expo": "~57.0.26",
+    "expo": "~58.1.5",
     "expo-background-task": "~57.0.21",
     "expo-battery": "~57.0.3",
     "expo-constants": "~57.0.20",
